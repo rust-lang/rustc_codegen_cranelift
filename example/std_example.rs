@@ -263,6 +263,7 @@ unsafe fn test_simd() {
         test_mm_mulhi_epu16();
         if is_x86_feature_detected!("avx2") {
             test_mm256_mulhi_epu16();
+            test_mm256_avg_epu8();
         }
         test_mm_cvtepi8_epi16();
         #[cfg(not(jit))]
