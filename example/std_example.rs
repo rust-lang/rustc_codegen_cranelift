@@ -412,6 +412,16 @@ unsafe fn test_mm256_mulhi_epu16() {
 }
 
 #[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn test_mm256_avg_epu8() {
+    let a = _mm256_set1_epi8(100u8 as i8);
+    let b = _mm256_set1_epi8(201u8 as i8);
+    let r = _mm256_avg_epu8(a, b);
+    let e = _mm256_set1_epi8(151u8 as i8); // (100 + 201 + 1) >> 1
+    assert_eq_m256i(r, e);
+}
+
+#[cfg(target_arch = "x86_64")]
 fn assert_eq_m128i(x: std::arch::x86_64::__m128i, y: std::arch::x86_64::__m128i) {
     unsafe {
         assert_eq!(std::mem::transmute::<_, [u8; 16]>(x), std::mem::transmute::<_, [u8; 16]>(y));
