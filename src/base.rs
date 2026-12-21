@@ -1025,6 +1025,12 @@ pub(crate) fn codegen_place<'tcx>(
                     fx.monomorphize(kind.wrap_type(fx.tcx, cplace.layout().ty)),
                 );
             }
+            PlaceElem::View(fields) => {
+                let ty::Adt(def, args) = cplace.layout().ty.kind() else {
+                    bug!("project_view on non-adt");
+                };
+                cplace = cplace.place_transmute_type(fx, Ty::new_view(fx.tcx, def, args, fields))
+            }
             PlaceElem::Field(field, _ty) => {
                 cplace = cplace.place_field(fx, field);
             }
@@ -1075,9 +1081,6 @@ pub(crate) fn codegen_place<'tcx>(
             PlaceElem::Downcast(_adt_def, variant) => {
                 cplace = cplace.downcast_variant(fx, variant);
             }
-
-            // FIXME(scrabsha):
-            PlaceElem::View(_) => unimplemented!(),
         }
     }
 
