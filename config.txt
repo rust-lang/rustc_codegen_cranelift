@@ -25,6 +25,7 @@ aot.tls_conflicting_declarations
 aot.issue-72793
 aot.issue-59326
 aot.gen_block_iterate
+aot.macho-section
 aot.raw-dylib
 test.sysroot
 

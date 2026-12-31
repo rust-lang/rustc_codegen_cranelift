@@ -102,6 +102,23 @@ fn emit_module(
         debug.emit(&mut product);
     }
 
+    if product.object.format() == cranelift_object::object::BinaryFormat::MachO {
+        // The Mach-O linker synthesizes section boundaries without a leading underscore.
+        // Until rustc passes verbatim link names to backends, recognize the LLVM escape
+        // only for these imports. At this point object has already prepended '_'.
+        for &(id, defined) in product.data_objects.values().flatten() {
+            if defined {
+                continue;
+            }
+            let symbol = product.object.symbol_mut(id);
+            if symbol.name.starts_with(b"_\x01section$start$")
+                || symbol.name.starts_with(b"_\x01section$end$")
+            {
+                symbol.name.drain(..2);
+            }
+        }
+    }
+
     if product.object.format() == cranelift_object::object::BinaryFormat::Elf {
         let comment_section = product.object.add_section(
             Vec::new(),
