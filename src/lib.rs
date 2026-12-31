@@ -177,7 +177,7 @@ impl CodegenBackend for CraneliftCodegenBackend {
                     vec![sym::neon, Symbol::intern("fp-armv8"), sym::aes, sym::sha2, sym::sha3]
                 }
                 // AArch64 mandates Neon support
-                _ => vec![sym::neon],
+                _ => vec![sym::neon, Symbol::intern("fp-armv8")],
             },
             _ => vec![],
         };
