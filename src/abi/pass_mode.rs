@@ -227,14 +227,14 @@ pub(super) fn to_casted_value<'tcx>(
 
             // The final ABI register can extend past the Rust value. Load only the
             // available bytes, placing them as a full-width load would on this target.
-            assert!(ty.is_int());
-            let mut value = type_zero_value(&mut fx.bcx, ty);
+            let int_ty = ty.as_int();
+            let mut value = type_zero_value(&mut fx.bcx, int_ty);
             let mut loaded = 0;
             while loaded < remaining {
                 let load_bytes = (remaining - loaded).isolate_highest_one();
                 let load_ty = Type::int_with_byte_size(u16::try_from(load_bytes).unwrap()).unwrap();
                 let part = ptr.offset_i64(fx, loaded as i64).load(fx, load_ty, MemFlagsData::new());
-                let part = fx.bcx.ins().uextend(ty, part);
+                let part = fx.bcx.ins().uextend(int_ty, part);
                 let shift = match fx.tcx.data_layout.endian {
                     Endian::Little => loaded,
                     Endian::Big => u64::from(ty.bytes()) - loaded - load_bytes,
@@ -243,7 +243,7 @@ pub(super) fn to_casted_value<'tcx>(
                 value = fx.bcx.ins().bor(value, part);
                 loaded += load_bytes;
             }
-            value
+            if int_ty == ty { value } else { codegen_bitcast(fx, ty, value) }
         })
         .collect()
 }

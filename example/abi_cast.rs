@@ -5,13 +5,9 @@
     ),
     feature(core_intrinsics, custom_mir)
 )]
-#![cfg_attr(
-    all(
-        target_os = "linux",
-        any(target_arch = "x86_64", target_arch = "aarch64", target_arch = "riscv64")
-    ),
-    allow(internal_features)
-)]
+#![allow(internal_features)]
+#![feature(cfg_target_has_reliable_f16_f128)]
+#![feature(f16)]
 
 use std::hint::black_box;
 
@@ -46,6 +42,24 @@ fn check<const N: usize>() {
     unsafe {
         guarded::check(receive);
     }
+}
+
+const FLOAT_INPUT: [f16; 3] = [1.5, -2.5, 3.5];
+const FLOAT_OUTPUT: [f16; 3] = [-4.5, 5.5, -6.5];
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+struct Floats<const N: usize>([f16; N]);
+
+#[inline(never)]
+extern "C" fn receive_floats<const N: usize>(value: Floats<N>) -> Floats<N> {
+    assert_eq!(value.0, FLOAT_INPUT[..N]);
+    Floats(FLOAT_OUTPUT[..N].try_into().unwrap())
+}
+
+fn check_floats<const N: usize>() {
+    let value = Floats(FLOAT_INPUT[..N].try_into().unwrap());
+    assert_eq!(receive_floats::<N>(value).0, FLOAT_OUTPUT[..N]);
 }
 
 #[cfg(all(
@@ -126,4 +140,9 @@ fn main() {
     check::<14>();
     check::<15>();
     check::<16>();
+
+    if cfg!(target_has_reliable_f16) {
+        check_floats::<1>();
+        check_floats::<3>();
+    }
 }
