@@ -946,8 +946,7 @@ fn call_inline_asm<'tcx>(
 
     for (offset, place) in outputs {
         let ty = if place.layout().ty.is_simd() {
-            let (lane_count, lane_type) = place.layout().ty.simd_size_and_type(fx.tcx);
-            asm_clif_type(fx, lane_type).unwrap().by(lane_count.try_into().unwrap()).unwrap()
+            crate::intrinsics::clif_vector_type(fx.tcx, place.layout())
         } else {
             asm_clif_type(fx, place.layout().ty).unwrap()
         };
