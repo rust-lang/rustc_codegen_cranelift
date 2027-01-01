@@ -24,7 +24,7 @@ use rustc_middle::ty::layout::{HasTypingEnv as _, ValidityRequirement};
 use rustc_middle::ty::print::{with_no_trimmed_paths, with_no_visible_paths};
 use rustc_middle::ty::{self, GenericArgs, Intrinsic, IntrinsicDef};
 use rustc_span::{Spanned, Symbol, sym};
-use rustc_target::spec::PanicStrategy;
+use rustc_target::spec::{Arch, PanicStrategy};
 
 pub(crate) use self::llvm::codegen_llvm_intrinsic_call;
 use crate::cast::clif_intcast;
@@ -59,7 +59,13 @@ pub(crate) fn clif_vector_type<'tcx>(tcx: TyCtxt<'tcx>, layout: TyAndLayout<'tcx
         _ => unreachable!(),
     };
 
-    scalar_to_clif_type(tcx, element).by(count.as_u32()).unwrap()
+    let element = scalar_to_clif_type(tcx, element);
+    match count.as_u32() {
+        // FIXME replace unwrap_or with unwrap once i32x1 and friends are supported
+        1 if tcx.sess.target.arch == Arch::AArch64 => element.by(1).unwrap_or(element),
+        1 => element,
+        count => element.by(count).unwrap(),
+    }
 }
 
 fn simd_for_each_lane<'tcx>(
